@@ -1,0 +1,7 @@
+# .marprc.yml — Marp CLI configuration
+# Used when running `marp` locally without flags
+
+theme: ./slides/themes/deeptrustxai.css
+html: true
+pdf: false
+allow-local-files: true

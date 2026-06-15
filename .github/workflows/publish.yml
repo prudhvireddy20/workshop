@@ -1,0 +1,201 @@
+name: Build and Publish Workshop Slides
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'slides/**'
+      - '.github/workflows/publish.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'slides/**'
+  workflow_dispatch:  # manual trigger from GitHub UI
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install Marp CLI
+        run: npm install -g @marp-team/marp-cli
+
+      - name: Create output directories
+        run: mkdir -p dist/pdf
+
+      # ── Build each slide deck ─────────────────────────────────────────────
+
+      - name: Build — Intro (HTML)
+        run: |
+          marp slides/00_intro.md \
+            --theme slides/themes/deeptrustxai.css \
+            --html \
+            --output dist/intro.html
+
+      - name: Build — Intro (PDF)
+        run: |
+          marp slides/00_intro.md \
+            --theme slides/themes/deeptrustxai.css \
+            --pdf \
+            --output dist/pdf/intro.pdf
+        env:
+          PUPPETEER_EXECUTABLE_PATH: /usr/bin/google-chrome-stable
+
+      - name: Build — Part 1 Semgrep + CodeQL (HTML)
+        run: |
+          marp slides/01_semgrep_codeql.md \
+            --theme slides/themes/deeptrustxai.css \
+            --html \
+            --output dist/part1_semgrep_codeql.html
+
+      - name: Build — Part 1 (PDF)
+        run: |
+          marp slides/01_semgrep_codeql.md \
+            --theme slides/themes/deeptrustxai.css \
+            --pdf \
+            --output dist/pdf/part1_semgrep_codeql.pdf
+        env:
+          PUPPETEER_EXECUTABLE_PATH: /usr/bin/google-chrome-stable
+
+      - name: Build — Part 2 Gitleaks + OSV + Syft (HTML)
+        run: |
+          marp slides/02_gitleaks_osv_syft.md \
+            --theme slides/themes/deeptrustxai.css \
+            --html \
+            --output dist/part2_gitleaks_osv_syft.html
+
+      - name: Build — Part 2 (PDF)
+        run: |
+          marp slides/02_gitleaks_osv_syft.md \
+            --theme slides/themes/deeptrustxai.css \
+            --pdf \
+            --output dist/pdf/part2_gitleaks_osv_syft.pdf
+        env:
+          PUPPETEER_EXECUTABLE_PATH: /usr/bin/google-chrome-stable
+
+      - name: Build — Part 3 Trivy + Noir + Platform (HTML)
+        run: |
+          marp slides/03_trivy_noir_platform.md \
+            --theme slides/themes/deeptrustxai.css \
+            --html \
+            --output dist/part3_trivy_noir_platform.html
+
+      - name: Build — Part 3 (PDF)
+        run: |
+          marp slides/03_trivy_noir_platform.md \
+            --theme slides/themes/deeptrustxai.css \
+            --pdf \
+            --output dist/pdf/part3_trivy_noir_platform.pdf
+        env:
+          PUPPETEER_EXECUTABLE_PATH: /usr/bin/google-chrome-stable
+
+      # ── Build index page ──────────────────────────────────────────────────
+
+      - name: Build index page
+        run: |
+          cat > dist/index.html << 'EOF'
+          <!DOCTYPE html>
+          <html lang="en">
+          <head>
+            <meta charset="UTF-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1.0">
+            <title>DeepTrustxAI — DevSecOps Workshop</title>
+            <style>
+              body { font-family: 'Segoe UI', Arial, sans-serif; max-width: 800px;
+                     margin: 60px auto; padding: 0 30px; color: #1a1a1a; }
+              h1 { color: #980000; border-bottom: 3px solid #980000; padding-bottom: 10px; }
+              h2 { color: #555; font-weight: 400; margin-top: 0; }
+              .deck { background: #f9f9f9; border-left: 4px solid #980000;
+                      padding: 18px 24px; margin: 20px 0; border-radius: 0 6px 6px 0; }
+              .deck h3 { margin: 0 0 6px 0; color: #980000; }
+              .deck p { margin: 0 0 12px 0; color: #555; font-size: 0.95em; }
+              .links a { display: inline-block; margin-right: 12px; padding: 7px 16px;
+                         background: #980000; color: white; text-decoration: none;
+                         border-radius: 4px; font-size: 0.9em; font-weight: 600; }
+              .links a.pdf { background: #444; }
+              .links a:hover { opacity: 0.85; }
+              footer { margin-top: 60px; color: #999; font-size: 0.85em;
+                       border-top: 1px solid #eee; padding-top: 20px; }
+            </style>
+          </head>
+          <body>
+            <h1>DeepTrustxAI DevSecOps Workshop</h1>
+            <h2>Open Source Security Scanning — Full Workshop Slides</h2>
+
+            <div class="deck">
+              <h3>Introduction — Why Security Is Not Optional</h3>
+              <p>Log4Shell, WannaCry, SolarWinds — the stories behind the urgency. No code, just context.</p>
+              <div class="links">
+                <a href="intro.html">▶ View Slides</a>
+                <a href="pdf/intro.pdf" class="pdf">↓ PDF</a>
+              </div>
+            </div>
+
+            <div class="deck">
+              <h3>Part 1 — Semgrep and CodeQL</h3>
+              <p>Pattern-based SAST, rule databases, custom rules. Semantic data-flow analysis, source/sink tracing, custom QL queries.</p>
+              <div class="links">
+                <a href="part1_semgrep_codeql.html">▶ View Slides</a>
+                <a href="pdf/part1_semgrep_codeql.pdf" class="pdf">↓ PDF</a>
+              </div>
+            </div>
+
+            <div class="deck">
+              <h3>Part 2 — Gitleaks, OSV-Scanner and Syft</h3>
+              <p>Secrets detection across git history. Dependency CVE scanning. SBOM generation with Log4Shell case study.</p>
+              <div class="links">
+                <a href="part2_gitleaks_osv_syft.html">▶ View Slides</a>
+                <a href="pdf/part2_gitleaks_osv_syft.pdf" class="pdf">↓ PDF</a>
+              </div>
+            </div>
+
+            <div class="deck">
+              <h3>Part 3 — Trivy, OWASP Noir and the Platform</h3>
+              <p>Container and IaC scanning. Attack surface enumeration. How all seven tools unify into a single AI-triaged platform.</p>
+              <div class="links">
+                <a href="part3_trivy_noir_platform.html">▶ View Slides</a>
+                <a href="pdf/part3_trivy_noir_platform.pdf" class="pdf">↓ PDF</a>
+              </div>
+            </div>
+
+            <footer>
+              DeepTrustxAI Pvt Ltd · <a href="https://deeptrustxai.com">deeptrustxai.com</a>
+              · <a href="mailto:workshop@deeptrustxai.com">workshop@deeptrustxai.com</a>
+            </footer>
+          </body>
+          </html>
+          EOF
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    runs-on: ubuntu-latest
+    needs: build
+    # Only deploy on push to main, not on PRs
+    if: github.event_name != 'pull_request'
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
